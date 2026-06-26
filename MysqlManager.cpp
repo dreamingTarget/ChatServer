@@ -1,0 +1,31 @@
+#include "MysqlManager.h"
+
+MysqlManager::~MysqlManager()
+{
+}
+
+int MysqlManager::reguser(const std::string& name, const std::string& email, const std::string& pwd)
+{
+	int ret = m_dao.regUser(name, email, pwd);
+	return ret;
+}
+
+bool MysqlManager::checkEmail(const std::string& name, const std::string& email)
+{
+	return m_dao.checkEmail(name, email);
+}
+
+bool MysqlManager::updatePwd(const std::string& name, const std::string& pwd)
+{
+	return m_dao.updatePwd(name, pwd);
+}
+
+bool MysqlManager::checkPwd(const std::string& email, const std::string& pwd, UserInfo& userInfo)
+{
+	return m_dao.checkPwd(email, pwd, userInfo);
+}
+
+std::shared_ptr<UserInfo> MysqlManager::getUser(int uid)
+{
+	return m_dao.getUser(uid);
+}

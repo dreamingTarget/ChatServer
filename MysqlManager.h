@@ -1,0 +1,29 @@
+#pragma once
+#include "Const.h"
+#include "MysqlDao.h"
+#include "Singleton.h"
+#include "Data.h"
+
+class MysqlManager : public Singleton<MysqlManager>
+{
+	friend class Singleton<MysqlManager>;
+
+public:
+	~MysqlManager();
+	
+	int reguser(const std::string& name, const std::string& email, const std::string& pwd);
+
+	bool checkEmail(const std::string& name, const std::string& email);
+	bool updatePwd(const std::string& name, const std::string& pwd);
+	bool checkPwd(const std::string& email, const std::string& pwd, UserInfo& userInfo);
+
+	std::shared_ptr<UserInfo> getUser(int uid);
+
+private:
+	MysqlManager() = default;
+
+private:
+	MysqlDao m_dao;
+
+};
+
