@@ -10,7 +10,7 @@
 CSession::CSession(boost::asio::io_context& io_context, CServer* server) :
 	m_socket(io_context), m_server(server), m_close(false), m_head_parse(false) {
 	boost::uuids::uuid  a_uuid = boost::uuids::random_generator()();
-	m_uuid = boost::uuids::to_string(a_uuid);
+	m_session_id = boost::uuids::to_string(a_uuid);
 	m_recv_head_node = make_shared<MsgNode>(HEAD_TOTAL_LEN);
 }
 
@@ -22,8 +22,18 @@ tcp::socket& CSession::getSocket() {
 	return m_socket;
 }
 
-std::string& CSession::getUuid() {
-	return m_uuid;
+void CSession::setUserId(int uid)
+{
+	m_user_id = uid;
+}
+
+int CSession::getUserId()
+{
+	return m_user_id;
+}
+
+std::string& CSession::getSessionId() {
+	return m_session_id;
 }
 
 void CSession::start() {
@@ -34,7 +44,7 @@ void CSession::send(std::string msg, short msgid) {
 	std::lock_guard<std::mutex> lock(m_send_lock);
 	int send_que_size = m_send_que.size();
 	if (send_que_size > MAX_SENDQUE) {
-		std::cout << "session: " << m_uuid << " send que fulled, size is " << MAX_SENDQUE << endl;
+		std::cout << "session: " << m_session_id << " send que fulled, size is " << MAX_SENDQUE << endl;
 		return;
 	}
 
@@ -51,7 +61,7 @@ void CSession::send(char* msg, short max_length, short msgid) {
 	std::lock_guard<std::mutex> lock(m_send_lock);
 	int send_que_size = m_send_que.size();
 	if (send_que_size > MAX_SENDQUE) {
-		std::cout << "session: " << m_uuid << " send que fulled, size is " << MAX_SENDQUE << endl;
+		std::cout << "session: " << m_session_id << " send que fulled, size is " << MAX_SENDQUE << endl;
 		return;
 	}
 
@@ -81,7 +91,7 @@ void CSession::asyncReadBody(int total_len)
 			if (ec) {
 				std::cout << "handle read failed, error is " << ec.what() << endl;
 				close();
-				m_server->clearSession(m_uuid);
+				m_server->clearSession(m_session_id);
 				return;
 			}
 
@@ -89,7 +99,7 @@ void CSession::asyncReadBody(int total_len)
 				std::cout << "read length not match, read [" << bytes_transfered << "] , total ["
 					<< total_len << "]" << endl;
 				close();
-				m_server->clearSession(m_uuid);
+				m_server->clearSession(m_session_id);
 				return;
 			}
 
@@ -116,7 +126,7 @@ void CSession::asyncReadHead(int total_len)
 			if (ec) {
 				std::cout << "handle read failed, error is " << ec.what() << endl;
 				close();
-				m_server->clearSession(m_uuid);
+				m_server->clearSession(m_session_id);
 				return;
 			}
 
@@ -124,7 +134,7 @@ void CSession::asyncReadHead(int total_len)
 				std::cout << "read length not match, read [" << bytes_transfered << "] , total ["
 					<< HEAD_TOTAL_LEN << "]" << endl;
 				close();
-				m_server->clearSession(m_uuid);
+				m_server->clearSession(m_session_id);
 				return;
 			}
 
@@ -140,7 +150,7 @@ void CSession::asyncReadHead(int total_len)
 			//id非法
 			if (msg_id > MAX_LENGTH) {
 				std::cout << "invalid msg_id is " << msg_id << endl;
-				m_server->clearSession(m_uuid);
+				m_server->clearSession(m_session_id);
 				return;
 			}
 			short msg_len = 0;
@@ -152,7 +162,7 @@ void CSession::asyncReadHead(int total_len)
 			//id非法
 			if (msg_len > MAX_LENGTH) {
 				std::cout << "invalid data length is " << msg_len << endl;
-				m_server->clearSession(m_uuid);
+				m_server->clearSession(m_session_id);
 				return;
 			}
 
@@ -181,7 +191,7 @@ void CSession::handleWrite(const boost::system::error_code& error, std::shared_p
 		else {
 			std::cout << "handle write failed, error is " << error.what() << endl;
 			close();
-			m_server->clearSession(m_uuid);
+			m_server->clearSession(m_session_id);
 		}
 	}
 	catch (std::exception& e) {

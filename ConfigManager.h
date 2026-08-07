@@ -19,6 +19,11 @@ struct SectionInfo {
 		if (it == m_section_datas.end()) return "";
 		return it->second;
 	}
+	std::string getValue(const std::string& key) {
+		auto it = m_section_datas.find(key);
+		if (it == m_section_datas.end()) return "";
+		return it->second;
+	}
 
 	std::map<std::string, std::string> m_section_datas;
 };
@@ -46,6 +51,12 @@ public:
 	inline static ConfigManager& getInstance() {
 		static ConfigManager config;
 		return config;
+	}
+
+	std::string getValue(const std::string& section, const std::string& key) {
+		auto it = m_config_map.find(section);
+		if (it == m_config_map.end()) return "";
+		return it->second.getValue(key);
 	}
 
 private:

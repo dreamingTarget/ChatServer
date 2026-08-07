@@ -43,6 +43,13 @@ private:
 #define MAX_RECVQUE  10000
 #define MAX_SENDQUE 1000
 
+#define USERIPPREFIX  "uip_"
+#define USERTOKENPREFIX  "utoken_"
+#define IPCOUNTPREFIX  "ipcount_"
+#define USER_BASE_INFO "ubaseinfo_"
+#define LOGIN_COUNT  "logincount"
+#define NAME_INFO  "nameinfo_"
+
 
 enum MSG_IDS {
 	MSG_CHAT_LOGIN = 1005, //ÓÃ»§µÇÂ½

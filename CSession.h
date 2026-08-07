@@ -26,7 +26,9 @@ public:
 	CSession(boost::asio::io_context& io_context, CServer* server);
 	~CSession();
 	tcp::socket& getSocket();
-	std::string& getUuid();
+	std::string& getSessionId();
+	void setUserId(int uid);
+	int getUserId();
 	void start();
 	void send(char* msg, short max_length, short msgid);
 	void send(std::string msg, short msgid);
@@ -43,7 +45,8 @@ private:
 
 private:
 	tcp::socket m_socket;
-	std::string m_uuid;
+	std::string m_session_id;
+	int m_user_id;
 	char m_data[MAX_LENGTH];
 	CServer* m_server;
 	bool m_close;

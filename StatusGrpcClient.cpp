@@ -6,10 +6,10 @@ GetChatServerRes StatusGrpcClient::getChatServer(int uid)
 	GetChatServerRes reply;
 	GetChatServerReq request;
 	request.set_uid(uid);
-	auto stub = pool_->getConnection();
+	auto stub = m_pool->getConnection();
 	Status status = stub->getChatServer(&context, request, &reply);
 	Defer defer([&stub, this]() {
-		pool_->returnConnection(std::move(stub));
+		m_pool->returnConnection(std::move(stub));
 		});
 	if (status.ok()) {
 		return reply;
@@ -28,10 +28,10 @@ LoginRes StatusGrpcClient::login(int uid, std::string token)
 	request.set_uid(uid);
 	request.set_token(token);
 
-	auto stub = pool_->getConnection();
+	auto stub = m_pool->getConnection();
 	Status status = stub->login(&context, request, &reply);
 	Defer defer([&stub, this]() {
-		pool_->returnConnection(std::move(stub));
+		m_pool->returnConnection(std::move(stub));
 		});
 	if (status.ok()) {
 		return reply;
@@ -47,5 +47,5 @@ StatusGrpcClient::StatusGrpcClient()
 	auto& gCfgMgr = ConfigManager::getInstance();
 	std::string host = gCfgMgr["StatusServer"]["host"];
 	std::string port = gCfgMgr["StatusServer"]["port"];
-	pool_.reset(new StatusConPool(5, host, port));
+	m_pool.reset(new StatusConPool(5, host, port));
 }

@@ -268,6 +268,32 @@ std::string RedisManager::hget(const std::string& key, const std::string& hkey)
     return value;
 }
 
+bool RedisManager::hdel(const std::string& key, const std::string& field)
+{
+    auto connect = m_redisPool->getConn();
+    if (connect == nullptr) {
+        return false;
+    }
+
+    Defer defer([&connect, this]() {
+        m_redisPool->retConn(connect);
+        });
+
+    redisReply* reply = (redisReply*)redisCommand(connect, "HDEL %s %s", key.c_str(), field.c_str());
+    if (reply == nullptr) {
+        std::cerr << "HDEL command failed" << std::endl;
+        return false;
+    }
+
+    bool success = false;
+    if (reply->type == REDIS_REPLY_INTEGER) {
+        success = reply->integer > 0;
+    }
+
+    freeReplyObject(reply);
+    return success;
+}
+
 bool RedisManager::del(const std::string& key)
 {
     auto conn = m_redisPool->getConn();

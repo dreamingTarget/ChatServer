@@ -10,18 +10,18 @@ protected:
     Singleton(const Singleton<T>&) = delete;
     Singleton& operator=(const Singleton<T>& st) = delete;
 
-    static std::shared_ptr<T> _instance;
+    static std::shared_ptr<T> m_instance;
 public:
     static std::shared_ptr<T> getInstance() {
         static std::once_flag s_flag;
         std::call_once(s_flag, [&]() {
-            _instance = std::shared_ptr<T>(new T);
+            m_instance = std::shared_ptr<T>(new T);
             });
 
-        return _instance;
+        return m_instance;
     }
     void printAddress() {
-        std::cout << _instance.get() << std::endl;
+        std::cout << m_instance.get() << std::endl;
     }
     ~Singleton() {
         std::cout << "this is singleton destruct" << std::endl;
@@ -29,4 +29,4 @@ public:
 };
 
 template <typename T>
-std::shared_ptr<T> Singleton<T>::_instance = nullptr;
+std::shared_ptr<T> Singleton<T>::m_instance = nullptr;

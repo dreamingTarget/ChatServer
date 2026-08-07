@@ -20,6 +20,7 @@ public:
 	bool hset(const std::string& key, const std::string& hkey, const std::string& value);
 	bool hset(const char* key, const char* hkey, const char* hvalue, size_t hvaluelen);
 	std::string hget(const std::string& key, const std::string& hkey);
+	bool hdel(const std::string& key, const std::string& field);
 	bool del(const std::string& key);
 	bool existsKey(const std::string& key);
 	void close();

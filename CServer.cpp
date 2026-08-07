@@ -1,6 +1,7 @@
 #include "CServer.h"
 #include <iostream>
 #include "AsioIOServicePool.h"
+#include "UserMgr.h"
 
 CServer::CServer(boost::asio::io_context& ioc, unsigned short port) : m_ioc(ioc), m_port(port), 
 m_acceptor(ioc, tcp::endpoint(tcp::v4(), port))
@@ -15,10 +16,17 @@ CServer::~CServer()
 
 }
 
-void CServer::clearSession(string uuid)
+void CServer::clearSession(string session_id)
 {
-	lock_guard<mutex> locker(m_mtx);
-	m_sessions.erase(uuid);
+	if (m_sessions.find(session_id) != m_sessions.end()) {
+		//移除用户和session的关联
+		UserMgr::getInstance()->rmvUserSession(m_sessions[session_id]->getUserId());
+	}
+
+	{
+		lock_guard<mutex> locker(m_mtx);
+		m_sessions.erase(session_id);
+	}
 }
 
 void CServer::handleAccept(shared_ptr<CSession> session, const boost::system::error_code& e)
@@ -26,7 +34,7 @@ void CServer::handleAccept(shared_ptr<CSession> session, const boost::system::er
 	if (!e) {
 		session->start();
 		lock_guard<mutex> locker(m_mtx);
-		m_sessions.insert(make_pair(session->getUuid(), session));
+		m_sessions.insert(make_pair(session->getSessionId(), session));
 	}
 	else {
 		cout << "session accept failed, error is " << e.what() << endl;

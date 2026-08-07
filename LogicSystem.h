@@ -29,7 +29,8 @@ private:
 	void dealMsg();
 	void registerCallBacks();
 	void loginHandler(shared_ptr<CSession> session, const short& msg_id, const string& msg_data);
-	
+	bool getBaseInfo(std::string base_key, int uid, std::shared_ptr<UserInfo>& userinfo);
+
 private:
 	std::thread m_worker_thread;
 	std::queue<shared_ptr<LogicNode>> m_msg_que;
@@ -37,5 +38,5 @@ private:
 	std::condition_variable m_consume;
 	bool m_stop;
 	std::map<short, FunCallBack> m_fun_callbacks;
-	std::unordered_map<int, std::shared_ptr<UserInfo>> m_users;
+	//std::unordered_map<int, std::shared_ptr<UserInfo>> m_users;
 };
