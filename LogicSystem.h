@@ -30,6 +30,10 @@ private:
 	void registerCallBacks();
 	void loginHandler(shared_ptr<CSession> session, const short& msg_id, const string& msg_data);
 	bool getBaseInfo(std::string base_key, int uid, std::shared_ptr<UserInfo>& userinfo);
+	void searchInfo(std::shared_ptr<CSession> session, const short& msg_id, const string& msg_data);
+	bool isPureDigit(const std::string& str);
+	void getUserByUid(std::string uid_str, Json::Value& rtvalue);
+	void getUserByName(std::string name, Json::Value& rtvalue);
 
 private:
 	std::thread m_worker_thread;

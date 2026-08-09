@@ -18,6 +18,7 @@ public:
 	bool checkPwd(const std::string& email, const std::string& pwd, UserInfo& userInfo);
 
 	std::shared_ptr<UserInfo> getUser(int uid);
+	std::shared_ptr<UserInfo> getUser(std::string name);
 
 private:
 	MysqlManager() = default;

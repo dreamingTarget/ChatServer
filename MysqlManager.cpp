@@ -29,3 +29,8 @@ std::shared_ptr<UserInfo> MysqlManager::getUser(int uid)
 {
 	return m_dao.getUser(uid);
 }
+
+std::shared_ptr<UserInfo> MysqlManager::getUser(std::string name)
+{
+	return m_dao.getUser(name);
+}
