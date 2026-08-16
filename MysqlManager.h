@@ -16,6 +16,7 @@ public:
 	bool checkEmail(const std::string& name, const std::string& email);
 	bool updatePwd(const std::string& name, const std::string& pwd);
 	bool checkPwd(const std::string& email, const std::string& pwd, UserInfo& userInfo);
+	bool addFriendApply(const int& from, const int& to/*, const std::string& desc, const std::string& back_name*/);
 
 	std::shared_ptr<UserInfo> getUser(int uid);
 	std::shared_ptr<UserInfo> getUser(std::string name);

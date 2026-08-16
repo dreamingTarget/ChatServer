@@ -34,3 +34,9 @@ std::shared_ptr<UserInfo> MysqlManager::getUser(std::string name)
 {
 	return m_dao.getUser(name);
 }
+
+bool MysqlManager::addFriendApply(const int& from, const int& to/*, const std::string& desc, const std::string& back_name*/) {
+	return m_dao.addFriendApply(from, to);
+}
+
+

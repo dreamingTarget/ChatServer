@@ -30,17 +30,17 @@ ChatGrpcClient::ChatGrpcClient()
 AddFriendRsp ChatGrpcClient::NotifyAddFriend(std::string server_ip, const AddFriendReq& req)
 {
 	AddFriendRsp rsp;
-	//Defer defer([&rsp, &req]() {
-	//	rsp.set_error(ErrorCodes::Success);
-	//	rsp.set_applyuid(req.applyuid());
-	//	rsp.set_touid(req.touid());
-	//	});
+	Defer defer([&rsp, &req]() {
+		rsp.set_error(ErrorCodes::Success);
+		rsp.set_applyuid(req.applyuid());
+		rsp.set_touid(req.touid());
+		});
 
-	//auto find_iter = m_pools.find(server_ip);
-	//if (find_iter == m_pools.end()) {
-	//	return rsp;
-	//}
-	//
+	auto find_iter = m_pools.find(server_ip);
+	if (find_iter == m_pools.end()) {
+		return rsp;
+	}
+	
 	//auto &cfg = ConfigManager::getInstance();
 	//auto self_name = cfg["SelfServer"]["Name"];
 	////直接通知对方有申请消息
@@ -60,18 +60,18 @@ AddFriendRsp ChatGrpcClient::NotifyAddFriend(std::string server_ip, const AddFri
 	//	return rsp;
 	//}
 
-	//auto &pool = find_iter->second;
-	//ClientContext context;
-	//auto stub = pool->getConnection();
-	//Status status = stub->NotifyAddFriend(&context, req, &rsp);
-	//Defer defercon([&stub, this, &pool]() {
-	//	pool->returnConnection(std::move(stub));
-	//	});
+	auto &pool = find_iter->second;
+	ClientContext context;
+	auto stub = pool->getConnection();
+	Status status = stub->NotifyAddFriend(&context, req, &rsp);
+	Defer defercon([&stub, this, &pool]() {
+		pool->returnConnection(std::move(stub));
+		});
 
-	//if (!status.ok()) {
-	//	rsp.set_error(ErrorCodes::RPCFailed);
-	//	return rsp;
-	//}
+	if (!status.ok()) {
+		rsp.set_error(ErrorCodes::RPCFailed);
+		return rsp;
+	}
 
 	return rsp;
 }

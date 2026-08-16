@@ -34,6 +34,7 @@ private:
 	bool isPureDigit(const std::string& str);
 	void getUserByUid(std::string uid_str, Json::Value& rtvalue);
 	void getUserByName(std::string name, Json::Value& rtvalue);
+	void addFriendApply(std::shared_ptr<CSession> session, const short& msg_id, const string& msg_data);
 
 private:
 	std::thread m_worker_thread;

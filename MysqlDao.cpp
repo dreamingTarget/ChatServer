@@ -296,6 +296,7 @@ std::shared_ptr<UserInfo> MysqlDao::getUser(int uid)
 			user_ptr->desc = res->getString("desc");
 			user_ptr->sex = res->getInt("sex");
 			user_ptr->uid = res->getInt("uid");
+			user_ptr->icon = res->getString("icon");
 			break;
 		}
 		return user_ptr;
@@ -333,10 +334,11 @@ std::shared_ptr<UserInfo> MysqlDao::getUser(std::string name)
 			user_ptr->pwd = res->getString("pwd");
 			user_ptr->email = res->getString("email");
 			user_ptr->name = res->getString("name");
-			//user_ptr->nick = res->getString("nick");
-			//user_ptr->desc = res->getString("desc");
-			//user_ptr->sex = res->getInt("sex");
+			user_ptr->nick = res->getString("nick");
+			user_ptr->desc = res->getString("desc");
+			user_ptr->sex = res->getInt("sex");
 			user_ptr->uid = res->getInt("uid");
+			user_ptr->icon = res->getString("icon");
 			break;
 		}
 		return user_ptr;
@@ -347,5 +349,40 @@ std::shared_ptr<UserInfo> MysqlDao::getUser(std::string name)
 		std::cerr << ", SQLState: " << e.getSQLState() << " )" << std::endl;
 		return nullptr;
 	}
+}
+
+bool MysqlDao::addFriendApply(const int& from, const int& to)
+{
+	auto con = m_sqlpool->getConnection();
+	if (con == nullptr) {
+		return false;
+	}
+
+	Defer defer([this, &con]() {
+		m_sqlpool->retConnection(std::move(con));
+		});
+
+	try {
+		// 准备SQL语句
+		std::unique_ptr<sql::PreparedStatement> pstmt(con->m_conn->prepareStatement("INSERT INTO friend_apply (from_uid, to_uid) values (?,?) "
+			"ON DUPLICATE KEY UPDATE from_uid = from_uid, to_uid = to_uid"));
+		pstmt->setInt(1, from); // from id
+		pstmt->setInt(2, to);
+		// 执行更新
+		int rowAffected = pstmt->executeUpdate();
+		if (rowAffected < 0) {
+			return false;
+		}
+		return true;
+	}
+	catch (sql::SQLException& e) {
+		std::cerr << "SQLException: " << e.what();
+		std::cerr << " (MySQL error code: " << e.getErrorCode();
+		std::cerr << ", SQLState: " << e.getSQLState() << " )" << std::endl;
+		return false;
+	}
+
+
+	return true;
 }
 
