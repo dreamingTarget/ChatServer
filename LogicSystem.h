@@ -35,6 +35,7 @@ private:
 	void getUserByUid(std::string uid_str, Json::Value& rtvalue);
 	void getUserByName(std::string name, Json::Value& rtvalue);
 	void addFriendApply(std::shared_ptr<CSession> session, const short& msg_id, const string& msg_data);
+	bool getFriendApplyInfo(int to_uid, std::vector<std::shared_ptr<ApplyInfo>>& list);
 
 private:
 	std::thread m_worker_thread;

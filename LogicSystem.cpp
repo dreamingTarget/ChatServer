@@ -131,7 +131,21 @@ void LogicSystem::loginHandler(shared_ptr<CSession> session, const short& msg_id
 	rtvalue["icon"] = user_info->icon;
 
 	//从数据库中获取申请列表
-
+	std::vector<std::shared_ptr<ApplyInfo>> apply_list;
+	auto b_apply = getFriendApplyInfo(uid, apply_list);
+	if (b_apply) {
+		for (auto& apply : apply_list) {
+			Json::Value obj;
+			obj["name"] = apply->m_name;
+			obj["uid"] = apply->m_uid;
+			obj["icon"] = apply->m_icon;
+			obj["nick"] = apply->m_nick;
+			obj["sex"] = apply->m_sex;
+			obj["desc"] = apply->m_desc;
+			obj["status"] = apply->m_status;
+			rtvalue["apply_list"].append(obj);
+		}
+	}
 	//获取好友列表
 
 	auto server_name = ConfigManager::getInstance().getValue("SelfServer", "name");
@@ -443,6 +457,11 @@ void LogicSystem::addFriendApply(std::shared_ptr<CSession> session, const short&
 
 	//发送通知
 	ChatGrpcClient::getInstance()->NotifyAddFriend(to_ip_value, add_req);
+}
+
+bool LogicSystem::getFriendApplyInfo(int to_uid, std::vector<std::shared_ptr<ApplyInfo>>& list) {
+	//从mysql获取好友申请列表
+	return MysqlManager::getInstance()->getApplyList(to_uid, list, 0, 10);
 }
 
 

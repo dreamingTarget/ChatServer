@@ -39,4 +39,9 @@ bool MysqlManager::addFriendApply(const int& from, const int& to/*, const std::s
 	return m_dao.addFriendApply(from, to);
 }
 
+bool MysqlManager::getApplyList(int touid, std::vector<std::shared_ptr<ApplyInfo>>& applyList, int begin, int limit)
+{
+	return m_dao.getApplyList(touid, applyList, begin, limit);
+}
+
 
