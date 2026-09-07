@@ -429,4 +429,148 @@ bool MysqlDao::getApplyList(int touid, std::vector<std::shared_ptr<ApplyInfo>>& 
 	}
 }
 
+bool MysqlDao::authFriendApply(const int& from, const int& to) {
+	auto con = m_sqlpool->getConnection();
+	if (con == nullptr) {
+		return false;
+	}
+
+	Defer defer([this, &con]() {
+		m_sqlpool->retConnection(std::move(con));
+		});
+
+	try {
+		// 准备SQL语句
+		std::unique_ptr<sql::PreparedStatement> pstmt(con->m_conn->prepareStatement("UPDATE friend_apply SET status = 1 "
+			"WHERE from_uid = ? AND to_uid = ?"));
+		//反过来的申请时from，验证时to
+		pstmt->setInt(1, to); // from id
+		pstmt->setInt(2, from);
+		// 执行更新
+		int rowAffected = pstmt->executeUpdate();
+		if (rowAffected < 0) {
+			return false;
+		}
+		return true;
+	}
+	catch (sql::SQLException& e) {
+		std::cerr << "SQLException: " << e.what();
+		std::cerr << " (MySQL error code: " << e.getErrorCode();
+		std::cerr << ", SQLState: " << e.getSQLState() << " )" << std::endl;
+		return false;
+	}
+
+
+	return true;
+}
+
+bool MysqlDao::addFriend(const int& from, const int& to, std::string back_name) {
+	auto con = m_sqlpool->getConnection();
+	if (con == nullptr) {
+		return false;
+	}
+
+	Defer defer([this, &con]() {
+		m_sqlpool->retConnection(std::move(con));
+		});
+
+	try {
+
+		//开始事务
+		con->m_conn->setAutoCommit(false);
+
+		// 准备第一个SQL语句, 插入认证方好友数据
+		std::unique_ptr<sql::PreparedStatement> pstmt(con->m_conn->prepareStatement("INSERT IGNORE INTO friend(self_id, friend_id, back) "
+			"VALUES (?, ?, ?) "
+		));
+		//反过来的申请时from，验证时to
+		pstmt->setInt(1, from); // from id
+		pstmt->setInt(2, to);
+		pstmt->setString(3, back_name);
+		// 执行更新
+		int rowAffected = pstmt->executeUpdate();
+		if (rowAffected < 0) {
+			con->m_conn->rollback();
+			return false;
+		}
+
+		//准备第二个SQL语句，插入申请方好友数据
+		std::unique_ptr<sql::PreparedStatement> pstmt2(con->m_conn->prepareStatement("INSERT IGNORE INTO friend(self_id, friend_id, back) "
+			"VALUES (?, ?, ?) "
+		));
+		//反过来的申请时from，验证时to
+		pstmt2->setInt(1, to); // from id
+		pstmt2->setInt(2, from);
+		pstmt2->setString(3, "");
+		// 执行更新
+		int rowAffected2 = pstmt2->executeUpdate();
+		if (rowAffected2 < 0) {
+			con->m_conn->rollback();
+			return false;
+		}
+
+		// 提交事务
+		con->m_conn->commit();
+		std::cout << "addfriend insert friends success" << std::endl;
+
+		return true;
+	}
+	catch (sql::SQLException& e) {
+		// 如果发生错误，回滚事务
+		if (con) {
+			con->m_conn->rollback();
+		}
+		std::cerr << "SQLException: " << e.what();
+		std::cerr << " (MySQL error code: " << e.getErrorCode();
+		std::cerr << ", SQLState: " << e.getSQLState() << " )" << std::endl;
+		return false;
+	}
+
+
+	return true;
+}
+
+bool MysqlDao::getFriendList(int self_id, std::vector<std::shared_ptr<UserInfo> >& user_info_list) {
+	auto con = m_sqlpool->getConnection();
+	if (con == nullptr) {
+		return false;
+	}
+
+	Defer defer([this, &con]() {
+		m_sqlpool->retConnection(std::move(con));
+		});
+
+
+	try {
+		// 准备SQL语句, 根据起始id和限制条数返回列表
+		std::unique_ptr<sql::PreparedStatement> pstmt(con->m_conn->prepareStatement("select * from friend where self_id = ? "));
+
+		pstmt->setInt(1, self_id); // 将uid替换为你要查询的uid
+
+		// 执行查询
+		std::unique_ptr<sql::ResultSet> res(pstmt->executeQuery());
+		// 遍历结果集
+		while (res->next()) {
+			auto friend_id = res->getInt("friend_id");
+			auto back = res->getString("back");
+			//再一次查询friend_id对应的信息
+			auto user_info = getUser(friend_id);
+			if (user_info == nullptr) {
+				continue;
+			}
+
+			user_info->back = user_info->name;
+			user_info_list.push_back(user_info);
+		}
+		return true;
+	}
+	catch (sql::SQLException& e) {
+		std::cerr << "SQLException: " << e.what();
+		std::cerr << " (MySQL error code: " << e.getErrorCode();
+		std::cerr << ", SQLState: " << e.getSQLState() << " )" << std::endl;
+		return false;
+	}
+
+	return true;
+}
 

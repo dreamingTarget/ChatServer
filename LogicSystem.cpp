@@ -80,6 +80,10 @@ void LogicSystem::registerCallBacks() {
 
 	m_fun_callbacks[ID_ADD_FRIEND_REQ] = std::bind(&LogicSystem::addFriendApply, this,
 		placeholders::_1, placeholders::_2, placeholders::_3);
+
+	m_fun_callbacks[ID_AUTH_FRIEND_REQ] = std::bind(&LogicSystem::authFriendApply, this,
+		placeholders::_1, placeholders::_2, placeholders::_3);
+
 }
 
 void LogicSystem::loginHandler(shared_ptr<CSession> session, const short& msg_id, const string& msg_data) {
@@ -147,6 +151,19 @@ void LogicSystem::loginHandler(shared_ptr<CSession> session, const short& msg_id
 		}
 	}
 	//获取好友列表
+	std::vector<std::shared_ptr<UserInfo>> friend_list;
+	bool b_friend_list = getFriendList(uid, friend_list);
+	for (auto& friend_ele : friend_list) {
+		Json::Value obj;
+		obj["name"] = friend_ele->name;
+		obj["uid"] = friend_ele->uid;
+		obj["icon"] = friend_ele->icon;
+		obj["nick"] = friend_ele->nick;
+		obj["sex"] = friend_ele->sex;
+		obj["desc"] = friend_ele->desc;
+		obj["back"] = friend_ele->back;
+		rtvalue["friend_list"].append(obj);
+	}
 
 	auto server_name = ConfigManager::getInstance().getValue("SelfServer", "name");
 	//将登录数量增加
@@ -213,6 +230,7 @@ bool LogicSystem::getBaseInfo(std::string base_key, int uid, std::shared_ptr<Use
 		redis_root["icon"] = userinfo->icon;
 		RedisManager::getInstance()->set(base_key, redis_root.toStyledString());
 	}
+	return true;
 }
 
 void LogicSystem::searchInfo(std::shared_ptr<CSession> session, const short& msg_id, const string& msg_data)
@@ -423,6 +441,11 @@ void LogicSystem::addFriendApply(std::shared_ptr<CSession> session, const short&
 
 	auto& cfg = ConfigManager::getInstance();
 	auto self_name = cfg["SelfServer"]["name"];
+
+	std::string base_key = USER_BASE_INFO + std::to_string(uid);
+	auto apply_info = std::make_shared<UserInfo>();
+	bool b_info = getBaseInfo(base_key, uid, apply_info);
+
 	//直接通知对方有申请消息
 	if (to_ip_value == self_name) {
 		auto session = UserMgr::getInstance()->getSession(touid);
@@ -433,16 +456,15 @@ void LogicSystem::addFriendApply(std::shared_ptr<CSession> session, const short&
 			notify["applyuid"] = uid;
 			notify["name"] = applyname;
 			notify["desc"] = "";
+			notify["icon"] = apply_info->icon;
+			notify["sex"] = apply_info->sex;
+			notify["nick"] = apply_info->nick;
 			std::string return_str = notify.toStyledString();
 			session->send(return_str, ID_NOTIFY_ADD_FRIEND_REQ);
 		}
 
 		return;
 	}
-
-	std::string base_key = USER_BASE_INFO + std::to_string(uid);
-	auto apply_info = std::make_shared<UserInfo>();
-	bool b_info = getBaseInfo(base_key, uid, apply_info);
 
 	AddFriendReq add_req;
 	add_req.set_applyuid(uid);
@@ -462,6 +484,101 @@ void LogicSystem::addFriendApply(std::shared_ptr<CSession> session, const short&
 bool LogicSystem::getFriendApplyInfo(int to_uid, std::vector<std::shared_ptr<ApplyInfo>>& list) {
 	//从mysql获取好友申请列表
 	return MysqlManager::getInstance()->getApplyList(to_uid, list, 0, 10);
+}
+
+void LogicSystem::authFriendApply(std::shared_ptr<CSession> session, const short& msg_id, const string& msg_data)
+{
+	Json::Reader reader;
+	Json::Value root;
+	reader.parse(msg_data, root);
+
+	auto uid = root["fromuid"].asInt();
+	auto touid = root["touid"].asInt();
+	auto back_name = root["back"].asString();
+	std::cout << "from " << uid << " auth friend to " << touid << std::endl;
+
+	Json::Value  rtvalue;
+	rtvalue["error"] = ErrorCodes::Success;
+	auto user_info = std::make_shared<UserInfo>();
+
+	std::string base_key = USER_BASE_INFO + std::to_string(touid);
+	bool b_info = getBaseInfo(base_key, touid, user_info);
+	if (b_info) {
+		rtvalue["name"] = user_info->name;
+		rtvalue["nick"] = user_info->nick;
+		rtvalue["icon"] = user_info->icon;
+		rtvalue["sex"] = user_info->sex;
+		rtvalue["uid"] = touid;
+	}
+	else {
+		rtvalue["error"] = ErrorCodes::UidInvalid;
+	}
+
+
+	Defer defer([this, &rtvalue, session]() {
+		std::string return_str = rtvalue.toStyledString();
+		session->send(return_str, ID_AUTH_FRIEND_RSP);
+		});
+
+	//先更新数据库
+	MysqlManager::getInstance()->authFriendApply(uid, touid);
+
+	//更新数据库添加好友
+	MysqlManager::getInstance()->addFriend(uid, touid, back_name);
+
+	//查询redis 查找touid对应的server ip
+	auto to_str = std::to_string(touid);
+	auto to_ip_key = USERIPPREFIX + to_str;
+	std::string to_ip_value = "";
+	bool b_ip = RedisManager::getInstance()->get(to_ip_key, to_ip_value);
+	if (!b_ip) {
+		return;
+	}
+
+	auto& cfg = ConfigManager::getInstance();
+	auto self_name = cfg["SelfServer"]["name"];
+	//直接通知对方有认证通过消息
+	if (to_ip_value == self_name) {
+		auto session = UserMgr::getInstance()->getSession(touid);
+		if (session) {
+			//在内存中则直接发送通知对方
+			Json::Value  notify;
+			notify["error"] = ErrorCodes::Success;
+			notify["fromuid"] = uid;
+			notify["touid"] = touid;
+			std::string base_key = USER_BASE_INFO + std::to_string(uid);
+			auto user_info = std::make_shared<UserInfo>();
+			bool b_info = getBaseInfo(base_key, uid, user_info);
+			if (b_info) {
+				notify["name"] = user_info->name;
+				notify["nick"] = user_info->nick;
+				notify["icon"] = user_info->icon;
+				notify["sex"] = user_info->sex;
+			}
+			else {
+				notify["error"] = ErrorCodes::UidInvalid;
+			}
+
+			std::string return_str = notify.toStyledString();
+			session->send(return_str, ID_NOTIFY_AUTH_FRIEND_REQ);
+		}
+
+		return;
+	}
+
+
+	AuthFriendReq auth_req;
+	auth_req.set_fromuid(uid);
+	auth_req.set_touid(touid);
+
+	//发送通知
+	ChatGrpcClient::getInstance()->NotifyAuthFriend(to_ip_value, auth_req);
+}
+
+bool LogicSystem::getFriendList(int self_id, std::vector<std::shared_ptr<UserInfo>>& user_list)
+{
+	//从mysql获取好友列表
+	return MysqlManager::getInstance()->getFriendList(self_id, user_list);
 }
 
 

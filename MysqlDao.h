@@ -67,6 +67,10 @@ public:
 	std::shared_ptr<UserInfo> getUser(int uid);
 	std::shared_ptr<UserInfo> getUser(std::string name);
 
+	bool authFriendApply(const int& from, const int& to);
+	bool addFriend(const int& from, const int& to, std::string back_name);
+	bool getFriendList(int self_id, std::vector<std::shared_ptr<UserInfo> >& user_info);
+
 private:
 	std::unique_ptr<MysqlPool> m_sqlpool;
 };
